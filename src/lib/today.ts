@@ -8,7 +8,7 @@ import { warsawDate, warsawTime } from "./calendar";
  */
 export async function getToday() {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ revalidate: 300, expire: 3600 });
   const now = new Date();
   const { year, month, day } = warsawTime(now);
   return { year, month, day, date: warsawDate(now) };

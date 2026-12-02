@@ -3,6 +3,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { groups, sections, site, siteCopy, socialProfiles } from "@/lib/site";
 import { typo } from "@/lib/typo";
+import { ProfileLink } from "./account";
 import { Mark, Wordmark } from "./brand";
 import { EditionSwitch } from "./language";
 
@@ -111,9 +112,11 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <ul className="flex flex-wrap gap-x-5">
             {t.links.map(([href, label]) => (
               <li key={href}>
-                <Link href={href} className="inline-flex min-h-6 items-center py-1 transition-colors hover:text-red">
-                  {label}
-                </Link>
+                {href === "/profil" ? (
+                  <ProfileLink className="inline-flex min-h-6 items-center py-1 transition-colors hover:text-red">{label}</ProfileLink>
+                ) : (
+                  <Link href={href} className="inline-flex min-h-6 items-center py-1 transition-colors hover:text-red">{label}</Link>
+                )}
               </li>
             ))}
           </ul>

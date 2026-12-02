@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { editorialPath, publicationSchema } from "@/components/fieldwork-parts";
 import { MuseumActions } from "@/components/museum-actions";
 import { MuseumDrawing } from "@/components/museum-drawing";
-import { breadcrumbList, JsonLd, PageHeader, Pager, Section } from "@/components/page";
+import { breadcrumbList, JsonLd, PageHeader, Pager, PublicationDate, Section } from "@/components/page";
 import { ShareBar } from "@/components/share-bar";
 import { getDictionary } from "@/content/dictionary";
 import { exhibitBySlug, getExhibits } from "@/content/museum";
@@ -12,6 +12,7 @@ import { DEFAULT_LOCALE, hasLocale } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
+import { publicationDate } from "@/lib/publication-dates";
 import { pageMetadata } from "@/lib/seo";
 import { quote, typo } from "@/lib/typo";
 
@@ -76,6 +77,7 @@ export default async function ExhibitPage({ params }: Props) {
   const reportPath = exhibit.reportSlug ? editorialPath("raporty", exhibit.reportSlug, locale) : undefined;
   const report = getReports(locale).find((item) => "/raporty/" + item.slug === reportPath);
   const path = "/muzeum/" + exhibit.slug;
+  const published = publicationDate(path, locale);
   const crumbs = [{ label: t.museum, href: "/muzeum" }, { label: exhibit.name }];
   return (
     <main id="tresc">
@@ -89,7 +91,7 @@ export default async function ExhibitPage({ params }: Props) {
         crumbs={crumbs}
         title={exhibit.name}
         lead={exhibit.subtitle}
-        meta={exhibit.code + " · " + t.card}
+        meta={<>{exhibit.code} · {t.card}{published && <> · <PublicationDate locale={locale} date={published} /></>}</>}
         aside={<MuseumDrawing kind={exhibit.kind} className="mx-auto w-80 max-w-full" />}
       />
       <Section id="karta" title={t.card}>

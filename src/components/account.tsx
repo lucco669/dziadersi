@@ -91,6 +91,12 @@ export function useAccount(): AccountStatus {
   return useSyncExternalStore(subscribe, () => state, () => LOADING);
 }
 
+/** Public HTML points to sign-in. Members can open their profile directly once the session loads. */
+export function ProfileLink(props: Omit<ComponentProps<typeof Link>, "href" | "prefetch">) {
+  const account = useAccount();
+  return <Link {...props} href={account.status === "member" ? "/profil" : "/konto"} prefetch={false} />;
+}
+
 /** Fetch the account again, after something was saved. */
 export const refreshAccount = () => load(true);
 
@@ -133,6 +139,7 @@ export function SignInLink({ next, onClick, ...props }: Omit<ComponentProps<type
   return (
     <Link
       href="/konto"
+      prefetch={false}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

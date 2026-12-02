@@ -5,13 +5,17 @@ import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { absoluteUrl } from "@/lib/seo";
 import { site } from "@/lib/site";
-import { cx } from "@/lib/typo";
+import { cx, formatDate } from "@/lib/typo";
 import { Figure, INK, PAPER } from "./pictograms";
 
 const COPY = defineCopy({
-  pl: { home: "Instytut", trail: "Ścieżka", test: "Test Dziadersa", cta: "Wykonaj test", license: "Licencja CC BY 4.0" },
-  sl: { home: "Inštitut", trail: "Pot do strani", test: "Test dziadersa", cta: "Opravi test", license: "Licenca CC BY 4.0" },
+  pl: { home: "Instytut", trail: "Ścieżka", test: "Test Dziadersa", cta: "Wykonaj test", license: "Licencja CC BY 4.0", published: "Opublikowano" },
+  sl: { home: "Inštitut", trail: "Pot do strani", test: "Test dziadersa", cta: "Opravi test", license: "Licenca CC BY 4.0", published: "Objavljeno" },
 });
+
+export function PublicationDate({ date, locale }: { date: string; locale: Locale }) {
+  return <>{COPY[locale].published} <time dateTime={date}>{formatDate(locale, date)}</time></>;
+}
 
 export type Crumb = { label: string; href?: string };
 

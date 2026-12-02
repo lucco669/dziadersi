@@ -3,7 +3,9 @@ import type { Locale } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { alternatePath } from "@/i18n/routes";
-import { absoluteUrl, institute } from "@/lib/seo";
+import { articleDates, publicRevision } from "@/lib/publication-dates";
+import { absoluteUrl, institute, shareImagePath } from "@/lib/seo";
+import { site } from "@/lib/site";
 import { typo } from "@/lib/typo";
 import { getSpecies } from "@/content/species";
 import { SpeciesPlate } from "./pictograms";
@@ -24,15 +26,25 @@ export function publicationSchema(
   description: string,
   type: "Article" | "CollectionPage" = "CollectionPage",
 ) {
+  const url = absoluteUrl(path, locale);
+  const publisher = institute(locale);
   return {
     "@context": "https://schema.org",
     "@type": type,
     name: title,
-    ...(type === "Article" ? { headline: title, author: institute(locale) } : {}),
+    ...(type === "Article"
+      ? {
+          headline: title,
+          author: { "@id": publisher["@id"] },
+          mainEntityOfPage: url,
+          image: site.url + shareImagePath(path, locale),
+          ...articleDates(path, locale),
+        }
+      : { dateModified: publicRevision() }),
     description,
-    url: absoluteUrl(path, locale),
+    url,
     inLanguage: locale,
-    publisher: institute(locale),
+    publisher,
     isAccessibleForFree: true,
   };
 }

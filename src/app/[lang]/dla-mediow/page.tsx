@@ -71,9 +71,9 @@ const COPY = defineCopy({
     download: "Pobierz",
     downloadList: (sample: string, report: string, caseSlug: string): Download[] => [
       { title: "Narodowy Indeks Dziaderstwa", note: "Plakietka: stan na dziś i ostatnie 30 dni, co godzinę nowa", href: "/indeks/plakietka", size: "1200 × 450" },
-      { title: "Narodowy Indeks Dziaderstwa", note: "Karta Indeksu", href: "/pl/indeks/opengraph-image", size: "1200 × 630" },
-      { title: "Mały Rocznik Statystyczny", note: "Karta Rocznika", href: "/pl/statystyki/opengraph-image", size: "1200 × 630" },
-      { title: "Raport Instytutu", note: "Najnowszy raport z wykresem", href: `/pl/raporty/${report}/opengraph-image`, size: "1200 × 630" },
+      { title: "Narodowy Indeks Dziaderstwa", note: "Karta Indeksu", href: "/indeks/opengraph-image", size: "1200 × 630" },
+      { title: "Mały Rocznik Statystyczny", note: "Karta Rocznika", href: "/statystyki/opengraph-image", size: "1200 × 630" },
+      { title: "Raport Instytutu", note: "Najnowszy raport z wykresem", href: `/raporty/${report}/opengraph-image`, size: "1200 × 630" },
       { title: "Certyfikat Dziaderstwa", note: "Przykładowy wynik testu, post", href: `/wynik/${sample}/certyfikat?format=post&pobierz`, size: "1080 × 1350" },
       { title: "Certyfikat Dziaderstwa", note: "Przykładowy wynik testu, relacja", href: `/wynik/${sample}/certyfikat?format=relacja&pobierz`, size: "1080 × 1920" },
       { title: "Wyniki badań laboratoryjnych", note: "Przykładowy wydruk", href: `/wynik/${sample}/badania?pobierz`, size: "1080 × 1350" },
@@ -146,9 +146,9 @@ const COPY = defineCopy({
     download: "Prenesi",
     downloadList: (sample: string, report: string, caseSlug: string): Download[] => [
       { title: "Nacionalni indeks dziaderstva", note: "Značka: današnje stanje in zadnjih 30 dni, vsako uro nova", href: "/indeks/plakietka", size: "1200 × 450" },
-      { title: "Nacionalni indeks dziaderstva", note: "Kartica indeksa", href: "/sl/indeks/opengraph-image", size: "1200 × 630" },
-      { title: "Mali statistični letopis", note: "Kartica letopisa", href: "/sl/statystyki/opengraph-image", size: "1200 × 630" },
-      { title: "Poročilo Inštituta", note: "Najnovejše poročilo z grafikonom", href: `/sl/raporty/${report}/opengraph-image`, size: "1200 × 630" },
+      { title: "Nacionalni indeks dziaderstva", note: "Kartica indeksa", href: "/indeks/opengraph-image", size: "1200 × 630" },
+      { title: "Mali statistični letopis", note: "Kartica letopisa", href: "/statystyki/opengraph-image", size: "1200 × 630" },
+      { title: "Poročilo Inštituta", note: "Najnovejše poročilo z grafikonom", href: `/raporty/${report}/opengraph-image`, size: "1200 × 630" },
       { title: "Certifikat dziaderstva", note: "Vzorčni izvid testa, objava", href: `/wynik/${sample}/certyfikat?format=post&pobierz`, size: "1080 × 1350" },
       { title: "Certifikat dziaderstva", note: "Vzorčni izvid testa, zgodba", href: `/wynik/${sample}/certyfikat?format=relacja&pobierz`, size: "1080 × 1920" },
       { title: "Laboratorijski izvidi", note: "Vzorčni izpis", href: `/wynik/${sample}/badania?pobierz`, size: "1080 × 1350" },
@@ -177,8 +177,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(locale, { title: t.metaTitle, description: t.description, path: "/dla-mediow", defaultImage: true });
 }
 
-/** A download link: share images keep their routed path, every other image is localised. */
-const downloadHref = (href: string, locale: Locale) => (href.startsWith(`/${locale}/`) || href.startsWith("/icon") ? href : localizePath(href, locale));
+/** The institute's icon is a shared public file. */
+const downloadHref = (href: string, locale: Locale) => (href.startsWith("/icon") ? href : localizePath(href, locale));
 
 export default async function PressPage() {
   const locale = await getLocale();

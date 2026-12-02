@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProfileLink } from "@/components/account";
 import { Seal } from "@/components/brand";
 import { MenuIcon } from "@/components/menu-icons";
 import { breadcrumbList, JsonLd, PageHeader, Section, TestPromo } from "@/components/page";
@@ -189,18 +190,28 @@ export default async function AboutPage() {
 
       <Section id="struktura" title={t.structure} aside={t.units(UNITS.length)}>
         <ul className="grid gap-x-10 border-t border-ink md:grid-cols-2">
-          {UNITS.map((unit) => (
-            <li key={unit.name} className="border-b border-rule">
-              <Link href={unit.href ?? "/"} className="mi group grid grid-cols-[3.5rem_1fr] gap-4 py-6">
+          {UNITS.map((unit) => {
+            const className = "mi group grid grid-cols-[3.5rem_1fr] gap-4 py-6";
+            const details = (
+              <>
                 <MenuIcon href={unit.href ?? ""} className="mt-1 w-14" />
                 <span>
                   <span className="block text-[1.45rem] font-bold leading-tight transition-colors group-hover:text-red">{unit.name}</span>
                   <span className="label mt-1 block text-red">{unit.head}</span>
                   <span className="mt-3 block leading-relaxed text-ink-soft">{typo(unit.text)}</span>
                 </span>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={unit.name} className="border-b border-rule">
+                {unit.href === "/profil" ? (
+                  <ProfileLink className={className}>{details}</ProfileLink>
+                ) : (
+                  <Link href={unit.href ?? "/"} className={className}>{details}</Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Section>
 

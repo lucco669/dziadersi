@@ -8,6 +8,7 @@ import { getSpecies } from "@/content/species";
 import { getDossiers } from "@/content/dossiers";
 import { getExhibits } from "@/content/museum";
 import { LOCALES, type Locale } from "@/i18n/config";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, languageAlternates } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -19,8 +20,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 }
 
 function pages(locale: Locale): MetadataRoute.Sitemap {
-  const page = (path: string, changeFrequency: Entry["changeFrequency"], priority: number): Entry => ({
+  const page = (path: string, changeFrequency: Entry["changeFrequency"], priority: number, date?: string): Entry => ({
     url: absoluteUrl(path, locale),
+    lastModified: publicRevision(date),
     changeFrequency,
     priority,
     alternates: {
@@ -49,12 +51,9 @@ function pages(locale: Locale): MetadataRoute.Sitemap {
     page("/slownik", "weekly", 0.7),
     ...getDictionary(locale).map((entry) => page(`/slownik/${entry.slug}`, "monthly", 0.6)),
     page("/slownik-mlodziezowy", "monthly", 0.7),
-    ...getSlang(locale).map((entry) => ({ ...page(`/slownik-mlodziezowy/${entry.slug}`, "monthly", 0.6), lastModified: entry.checked })),
+    ...getSlang(locale).map((entry) => page(`/slownik-mlodziezowy/${entry.slug}`, "monthly", 0.6, entry.checked)),
     page("/raporty", "monthly", 0.7),
-    ...getReports(locale).map((report) => ({
-      ...page(`/raporty/${report.slug}`, "yearly", 0.6),
-      lastModified: report.date,
-    })),
+    ...getReports(locale).map((report) => page(`/raporty/${report.slug}`, "yearly", 0.6, report.date)),
     page("/indeks", "daily", 0.6),
     page("/generator", "daily", 0.6),
     page("/zyczenia", "weekly", 0.6),

@@ -10,6 +10,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { getCommunity } from "@/lib/community";
+import { articleDates } from "@/lib/publication-dates";
 import { absoluteUrl, describe, institute, pageMetadata } from "@/lib/seo";
 import { plural, pluralSl, typo } from "@/lib/typo";
 
@@ -98,7 +99,7 @@ export default async function CasePage({ params }: PageProps<"/[lang]/czy-to-juz
             image: `${url}/opengraph-image`,
             inLanguage: LOCALE_INFO[locale].tag,
             articleSection: t.section,
-            datePublished: "2026-10-02",
+            ...articleDates(path, locale),
             author: institute(locale),
             publisher: institute(locale),
           },

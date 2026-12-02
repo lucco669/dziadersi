@@ -7,6 +7,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { getBulletin } from "@/lib/bulletin";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, institute, pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { plural, pluralSl, quote, typo } from "@/lib/typo";
@@ -85,6 +86,7 @@ export default async function DictionaryPage() {
           {
             "@context": "https://schema.org",
             "@type": "DefinedTermSet",
+            dateModified: publicRevision(),
             name: t.title,
             description: t.description(entries.length),
             url: absoluteUrl("/slownik", locale),

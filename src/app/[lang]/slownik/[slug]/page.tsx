@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { breadcrumbList, JsonLd, PageHeader, Pager, TestPromo, TranslatorNotes } from "@/components/page";
+import { publicationSchema } from "@/components/fieldwork-parts";
+import { breadcrumbList, JsonLd, PageHeader, Pager, PublicationDate, TestPromo, TranslatorNotes } from "@/components/page";
 import { SpeciesPlate } from "@/components/pictograms";
 import { Saying } from "@/components/saying";
 import { entryByHeadword, entryBySlug, getDictionary, getDictionarySorted } from "@/content/dictionary";
@@ -9,6 +10,7 @@ import { hasLocale, LOCALE_INFO, type Locale } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
+import { publicationDate } from "@/lib/publication-dates";
 import { absoluteUrl, describe, pageMetadata } from "@/lib/seo";
 import { quote, typo } from "@/lib/typo";
 
@@ -107,7 +109,10 @@ export default async function EntryPage({ params }: PageProps<"/[lang]/slownik/[
   const previous = sorted[(index - 1 + sorted.length) % sorted.length];
   const next = sorted[(index + 1) % sorted.length];
   const species = entry.species ? speciesByKey(entry.species, locale) : undefined;
-  const url = absoluteUrl(`/slownik/${entry.slug}`, locale);
+  const path = `/slownik/${entry.slug}`;
+  const url = absoluteUrl(path, locale);
+  const published = publicationDate(path, locale);
+  const definition = entry.senses.map((sense) => sense.text).join(" ");
 
   return (
     <main id="tresc">
@@ -115,14 +120,20 @@ export default async function EntryPage({ params }: PageProps<"/[lang]/slownik/[
         data={[
           breadcrumbList(locale, [
             { label: t.dictionary, href: "/slownik" },
-            { label: entry.headword, href: `/slownik/${entry.slug}` },
+            { label: entry.headword, href: path },
           ]),
+          {
+            ...publicationSchema(locale, path, entry.headword, entry.usage ?? definition, "Article"),
+            about: { "@id": `${url}#haslo` },
+            articleSection: t.dictionary,
+          },
           {
             "@context": "https://schema.org",
             "@type": "DefinedTerm",
+            "@id": `${url}#haslo`,
             name: entry.headword,
             alternateName: entry.original,
-            description: entry.senses.map((sense) => sense.text).join(" "),
+            description: definition,
             url,
             inLanguage: LOCALE_INFO[locale].tag,
             inDefinedTermSet: { "@type": "DefinedTermSet", name: t.dictionary, url: absoluteUrl("/slownik", locale) },
@@ -147,7 +158,7 @@ export default async function EntryPage({ params }: PageProps<"/[lang]/slownik/[
               )}
             </>
           }
-          meta={t.position(index + 1, entries.length)}
+          meta={<>{t.position(index + 1, entries.length)}{published && <> · <PublicationDate locale={locale} date={published} /></>}</>}
         />
 
         <div className="wrap grid grid-cols-1 gap-16 pb-20 pt-12 md:pb-28 md:pt-16 lg:grid-cols-12 lg:gap-12">

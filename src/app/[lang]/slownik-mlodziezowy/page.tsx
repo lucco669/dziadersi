@@ -6,6 +6,7 @@ import { LOCALE_INFO } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { formatDate, typo } from "@/lib/typo";
 
@@ -77,7 +78,7 @@ export default async function SlangPage() {
           breadcrumbList(locale, crumbs),
           {
             ...publicationSchema(locale, PATH, t.title, t.description(entries.length)),
-            dateModified: checked,
+            dateModified: publicRevision(checked),
           },
           {
             "@context": "https://schema.org",

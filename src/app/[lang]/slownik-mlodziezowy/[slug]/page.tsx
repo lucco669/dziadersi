@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, hasLocale, LOCALE_INFO } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { formatDate, quote, typo } from "@/lib/typo";
 
@@ -75,6 +76,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${entry.word}: ${entry.meaning}`,
     path: SECTION + "/" + entry.slug,
     type: "article",
+    modifiedTime: entry.checked,
   });
 }
 
@@ -96,7 +98,7 @@ export default async function SlangEntryPage({ params }: Props) {
           breadcrumbList(locale, crumbs),
           {
             ...publicationSchema(locale, path, t.title(entry.word), entry.meaning, "Article"),
-            dateModified: entry.checked,
+            dateModified: publicRevision(entry.checked),
             about: {
               "@type": "DefinedTerm",
               name: entry.word,

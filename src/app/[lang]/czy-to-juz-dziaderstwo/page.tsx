@@ -9,6 +9,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { getCommunity } from "@/lib/community";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, institute, pageMetadata } from "@/lib/seo";
 import { cx, formatNumber, plural, pluralSl, typo } from "@/lib/typo";
 
@@ -104,6 +105,7 @@ export default async function CommissionPage() {
           {
             "@context": "https://schema.org",
             "@type": "CollectionPage",
+            dateModified: publicRevision(),
             name: t.title,
             description: t.description(cases.length),
             url: absoluteUrl("/czy-to-juz-dziaderstwo", locale),

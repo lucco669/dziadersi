@@ -179,7 +179,11 @@ const nextConfig: NextConfig = {
       // Browsers that know frame-ancestors (all current ones) ignore X-Frame-Options when it is set.
       ...FRAMEABLE.map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: frameablePolicy }] })),
       ...NOINDEX.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
-      ...["/konto", "/sl/racun", "/rejestracja", "/sl/registracija", "/profil/:path*", "/sl/profil/:path*"].map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] })),
+      ...["/rejestracja", "/sl/registracija"].map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] })),
+      ...["/konto", "/sl/racun", "/profil/:path*", "/sl/profil/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "private, no-store" }],
+      })),
       ...PRIVATE.map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       // Link previews ignore robots headers; Google lists the cards as crawled pages otherwise.
       ...SHARE_CARDS.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex" }] })),

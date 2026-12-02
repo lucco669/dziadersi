@@ -6,6 +6,7 @@ import { GET as securityRecord } from "../src/app/.well-known/security.txt/route
 import { signInPath } from "../src/lib/account";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
+import { articleDates, PUBLIC_SITE_REVISION } from "../src/lib/publication-dates";
 import { describe, institute, pageMetadata, SHARE_CARDS, shareImagePath } from "../src/lib/seo";
 import { site } from "../src/lib/site";
 import { legacyContentRedirects } from "../src/i18n/legacy-redirects";
@@ -30,10 +31,6 @@ test("legal previews have an edition-specific fallback without replacing dedicat
     assert.equal(metadata.twitter?.images, undefined);
     const dedicated = pageMetadata(locale, { title: "Atlas", description: "An atlas", path: "/atlas" });
     assert.deepEqual(dedicated.openGraph?.images, [{ url: locale === "pl" ? "/atlas/opengraph-image" : "/sl/atlas/opengraph-image", width: 1200, height: 630, type: "image/png", alt: "Atlas · DZIADER.SI" }]);
-    const privateResult = pageMetadata(locale, { title: "Result", description: "Private", path: "/wynik/code", noindex: true, nofollow: true });
-    assert.deepEqual(privateResult.robots, { index: false, follow: false });
-    const account = pageMetadata(locale, { title: "Account", description: "Sign in", path: "/konto", noindex: true });
-    assert.deepEqual(account.robots, { index: false, follow: true });
   }
 });
 
@@ -72,9 +69,36 @@ test("hreflang pairs only indexable pages", () => {
     const card = pageMetadata(locale, { title: "Card", description: "A bingo card", path: "/bingo/wigilia-0nof0", noindex: true });
     assert.equal(card.alternates?.languages, undefined);
     assert.equal(card.alternates?.canonical, locale === "pl" ? "/bingo/wigilia-0nof0" : "/sl/bingo/wigilia-0nof0");
+    assert.deepEqual(card.robots, { index: false, follow: true });
+    for (const path of ["/konto", "/profil", "/wynik/code", "/grupa/code"]) {
+      const privatePage = pageMetadata(locale, { title: "Private", description: "Private page", path, noindex: true, robotsHeader: true });
+      assert.equal(privatePage.robots, undefined);
+      assert.equal(privatePage.alternates?.languages, undefined);
+      assert.equal(privatePage.other, undefined);
+    }
     const guide = pageMetadata(locale, { title: "Guide", description: "A guide", path: "/dziaders" });
     assert.deepEqual(Object.keys(guide.alternates?.languages ?? {}), ["pl", "sl", "x-default"]);
   }
+});
+
+test("editorial publication dates follow the edition and revisions agree with article metadata and the sitemap", () => {
+  const entries = sitemap();
+  for (const [locale, slug, firstPublished, url] of [
+    ["pl", "za-moich-czasow", "2026-10-01", "/slownik/za-moich-czasow"],
+    ["sl", "v-mojih-casih", "2026-10-03", "/sl/slovar/v-mojih-casih"],
+  ] as const) {
+    const path = `/slownik/${slug}`;
+    const dates = articleDates(path, locale);
+    assert.equal(dates.datePublished, firstPublished);
+    assert.equal(dates.dateModified, PUBLIC_SITE_REVISION);
+    const graph = pageMetadata(locale, { title: "Entry", description: "A dictionary entry", path, type: "article" }).openGraph;
+    assert.ok(graph && "type" in graph && graph.type === "article");
+    assert.equal(graph.publishedTime, dates.datePublished);
+    assert.equal(graph.modifiedTime, dates.dateModified);
+    assert.equal(entries.find((entry) => entry.url === site.url + url)?.lastModified, dates.dateModified);
+  }
+  assert.equal(articleDates("/slownik/new-entry-without-a-date", "pl").datePublished, undefined);
+  for (const entry of entries) assert.match(String(entry.lastModified), /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test("robots.txt keeps crawlers out of sign-in variants and auth steps, not out of public pages", () => {
@@ -166,7 +190,10 @@ test("private account and search headers agree with metadata and public registra
   for (const path of ["/konto", "/sl/racun", "/profil", "/sl/profil", "/szukaj", "/sl/iskanje"]) {
     assert.equal(headers(path)["x-robots-tag"], "noindex, follow", path);
   }
-  for (const path of ["/konto", "/sl/racun", "/profil", "/sl/profil"]) assert.equal(headers(path)["referrer-policy"], "no-referrer", path);
+  for (const path of ["/konto", "/sl/racun", "/profil", "/sl/profil"]) {
+    assert.equal(headers(path)["referrer-policy"], "no-referrer", path);
+    assert.equal(headers(path)["cache-control"], "private, no-store", path);
+  }
   for (const path of ["/wynik/code", "/sl/izvid/code", "/profil/zapisz/code", "/sl/profil/shrani/code"]) {
     assert.equal(headers(path)["x-robots-tag"], "noindex, nofollow", path);
   }

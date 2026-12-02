@@ -15,8 +15,8 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { getCommunity } from "@/lib/community";
+import { articleDates } from "@/lib/publication-dates";
 import { absoluteUrl, describe, institute, pageMetadata } from "@/lib/seo";
-import { site } from "@/lib/site";
 import { DIAGNOSABLE } from "@/lib/test";
 import { quote, typo } from "@/lib/typo";
 
@@ -139,7 +139,7 @@ export default async function SpeciesPage({ params }: PageProps<"/[lang]/atlas/[
             image: `${url}/opengraph-image`,
             inLanguage: LOCALE_INFO[locale].tag,
             articleSection: t.section,
-            datePublished: site.launched,
+            ...articleDates(path, locale),
             about: { "@type": "Thing", name: species.name, alternateName: species.latin },
             author: institute(locale),
             publisher: institute(locale),

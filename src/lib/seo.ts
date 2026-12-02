@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DEFAULT_LOCALE, LOCALE_INFO, LOCALES, type Locale } from "@/i18n/config";
 import { alternatePath, localizePath } from "@/i18n/routes";
+import { articleDates, publicRevision } from "./publication-dates";
 import { site, siteCopy, socialProfiles } from "./site";
 
 /** Editorial budgets for concise snippets; search engines truncate by display width. */
@@ -126,9 +127,10 @@ type PageMeta = {
   shareDescription?: string;
   type?: "website" | "article";
   publishedTime?: string;
+  modifiedTime?: string;
   noindex?: boolean;
-  /** Private result pages also send nofollow in their HTTP headers. */
-  nofollow?: boolean;
+  /** The route already sends X-Robots-Tag for this response. */
+  robotsHeader?: boolean;
   /** Pages without their own image route reuse the edition's front-page card. */
   defaultImage?: boolean;
 };
@@ -139,13 +141,14 @@ type PageMeta = {
  */
 export function pageMetadata(
   locale: Locale,
-  { title, description, path, shareTitle, shareDescription, type = "website", publishedTime, noindex, nofollow, defaultImage }: PageMeta,
+  { title, description, path, shareTitle, shareDescription, type = "website", publishedTime, modifiedTime, noindex, robotsHeader, defaultImage }: PageMeta,
 ): Metadata {
   const ogTitle = shareTitle ?? `${title} · ${site.name}`;
   const ogDescription = shareDescription ?? description;
   const branded = `${title} · ${site.name}`;
   const url = localizePath(path, locale);
   const snippet = describe(description);
+  const dates = type === "article" ? articleDates(path, locale, publishedTime, modifiedTime) : undefined;
   return {
     title: branded.length <= MAX_TITLE ? title : { absolute: title },
     description: snippet,
@@ -164,10 +167,11 @@ export function pageMetadata(
       images: defaultImage
         ? shareImage(localizePath("/opengraph-image", locale), siteCopy(locale).institute)
         : shareImage(shareImagePath(path, locale), ogTitle),
-      ...(publishedTime ? { publishedTime } : {}),
+      ...(dates ? { publishedTime: dates.datePublished, modifiedTime: dates.dateModified } : {}),
     },
     twitter: { card: "summary_large_image", title: ogTitle, description: ogDescription },
-    ...(noindex || nofollow ? { robots: { index: !noindex, follow: !nofollow } } : {}),
+    ...(!noindex ? { other: { dateModified: dates?.dateModified ?? publicRevision(modifiedTime) } } : {}),
+    ...(noindex && !robotsHeader ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

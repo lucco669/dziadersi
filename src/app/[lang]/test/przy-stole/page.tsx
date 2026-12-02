@@ -4,6 +4,7 @@ import { TableRunner } from "@/components/table-runner";
 import { LOCALE_INFO } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
 import { getLocale } from "@/i18n/server";
+import { publicRevision } from "@/lib/publication-dates";
 import { absoluteUrl, institute, pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -49,12 +50,14 @@ export default async function TablePage() {
           {
             "@context": "https://schema.org",
             "@type": "WebPage",
+            dateModified: publicRevision(),
             name: t.title,
             description: t.description,
             url: absoluteUrl("/test/przy-stole", locale),
             inLanguage: LOCALE_INFO[locale].tag,
             publisher: institute(locale),
             isPartOf: { "@type": "WebSite", name: site.name, url: site.url },
+            mainEntity: { "@type": "WebApplication", name: t.title, applicationCategory: "GameApplication", operatingSystem: "Web" },
           },
         ]}
       />

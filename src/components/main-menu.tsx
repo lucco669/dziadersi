@@ -7,7 +7,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { groups, sections, type GroupKey } from "@/lib/site";
 import { cx, plural, pluralSl } from "@/lib/typo";
-import { AccountSync, useAccount } from "./account";
+import { AccountSync, ProfileLink, useAccount } from "./account";
 import { LanguageSwitch } from "./language";
 import { SearchButton } from "./search";
 
@@ -229,9 +229,9 @@ export function MobileMenu() {
             </li>
           ))}
           <li className="flex shrink-0 pr-5">
-            <Link href="/profil" className={cx("flex items-center py-3", isCurrent(pathname, "/profil") && "text-red")}>
+            <ProfileLink className={cx("flex items-center py-3", (isCurrent(pathname, "/profil") || isCurrent(pathname, "/konto")) && "text-red")}>
               {t.profileShort}
-            </Link>
+            </ProfileLink>
           </li>
         </ul>
         {/* On the narrowest phones the other edition moves here from the header. */}
@@ -276,7 +276,8 @@ export function AccountLink() {
     <>
       <AccountSync />
       <Link
-        href="/profil"
+        href={member ? "/profil" : "/konto"}
+        prefetch={false}
         title={member ? t.profile : t.signIn}
         className="flex max-w-36 items-center gap-2 py-2 font-sans text-[1.0625rem] font-medium transition-colors hover:text-red"
       >

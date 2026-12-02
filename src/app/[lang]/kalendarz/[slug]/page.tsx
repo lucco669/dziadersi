@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { editorialPath, publicationSchema } from "@/components/fieldwork-parts";
-import { breadcrumbList, JsonLd, PageHeader, Section, TestPromo } from "@/components/page";
+import { breadcrumbList, JsonLd, PageHeader, PublicationDate, Section, TestPromo } from "@/components/page";
 import { SpeciesPlate } from "@/components/pictograms";
 import { ShareBar } from "@/components/share-bar";
 import { getCalendar, observanceBySlug } from "@/content/calendar";
@@ -12,6 +12,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { getLocale } from "@/i18n/server";
 import { dayLabel, daysUntil, neighbours, nextSheet } from "@/lib/observances";
+import { publicationDate } from "@/lib/publication-dates";
 import { pageMetadata } from "@/lib/seo";
 import { pageFor } from "@/lib/tear-off";
 import { getToday } from "@/lib/today";
@@ -109,6 +110,7 @@ export default async function ObservancePage({ params }: Props) {
   const { previous, next } = neighbours(item, locale);
   const sameMonth = getCalendar(locale).OBSERVANCES.filter((other) => other.date.slice(0, 2) === item.date.slice(0, 2) && other.date !== item.date);
   const path = "/kalendarz/" + item.slug;
+  const published = publicationDate(path, locale);
   const crumbs = [
     { label: t.calendar, href: "/kalendarz" },
     { label: t.index, href: "/kalendarz/swieta" },
@@ -121,7 +123,7 @@ export default async function ObservancePage({ params }: Props) {
         crumbs={crumbs}
         title={item.name}
         lead={typo(item.note)}
-        meta={t.meta(day)}
+        meta={<>{t.meta(day)}{published && <> · <PublicationDate locale={locale} date={published} /></>}</>}
         aside={
           <div className="mx-auto flex w-56 max-w-full flex-col items-center border-2 border-ink bg-card py-5" aria-hidden="true">
             <span className="font-sans text-sm uppercase tracking-[0.3em]">{sheet.monthName}</span>

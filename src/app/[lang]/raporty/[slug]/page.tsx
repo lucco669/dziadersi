@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { StaticArtwork } from "@/components/static-artwork";
 import { reportArt } from "@/lib/illustrations";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { Tally } from "@/components/crowd";
 import { breadcrumbList, JsonLd, PageHeader, Pager, TestPromo, TranslatorNotes } from "@/components/page";
 import { SpeciesPlate } from "@/components/pictograms";
@@ -14,6 +15,7 @@ import { defineCopy } from "@/i18n/copy";
 import Link from "@/i18n/link";
 import { localizePath } from "@/i18n/routes";
 import { getLocale } from "@/i18n/server";
+import { articleDates } from "@/lib/publication-dates";
 import { absoluteUrl, institute, pageMetadata } from "@/lib/seo";
 import { site, siteCopy } from "@/lib/site";
 import { cx, formatNumber, typo } from "@/lib/typo";
@@ -28,8 +30,9 @@ export function generateStaticParams({ params }: { params: { lang: string } }) {
 const COPY = defineCopy({
   pl: {
     reports: "Raporty Instytutu",
-    meta: (report: Report, date: string) =>
-      `${report.number} · ${report.category} · ${date} · Opracowanie: Pracownia Terenowa IBD · Próba: ${report.sample}`,
+    meta: (report: Report, date: ReactNode) => (
+      <>{report.number} · {report.category} · {date} · Opracowanie: Pracownia Terenowa IBD · Próba: {report.sample}</>
+    ),
     abstract: "Streszczenie",
     conclusions: "Wnioski",
     methodology: "Metodologia",
@@ -48,8 +51,9 @@ const COPY = defineCopy({
   },
   sl: {
     reports: "Poročila Inštituta",
-    meta: (report: Report, date: string) =>
-      `${report.number} · ${report.category} · ${date} · Pripravila: Terenska sekcija IBD · Prevedla: Prevajalska služba IBD · Vzorec: ${report.sample}`,
+    meta: (report: Report, date: ReactNode) => (
+      <>{report.number} · {report.category} · {date} · Pripravila: Terenska sekcija IBD · Prevedla: Prevajalska služba IBD · Vzorec: {report.sample}</>
+    ),
     abstract: "Povzetek",
     conclusions: "Sklepi",
     methodology: "Metodologija",
@@ -120,14 +124,14 @@ export default async function ReportPage({ params }: PageProps<"/[lang]/raporty/
           ]),
           {
             "@context": "https://schema.org",
-            "@type": "Report",
+            "@type": ["Article", "Report"],
             headline: report.title,
             description: report.lede,
             abstract: report.abstract,
             url,
             mainEntityOfPage: url,
             image: `${url}/opengraph-image`,
-            datePublished: report.date,
+            ...articleDates(path, locale, report.date),
             reportNumber: report.number,
             inLanguage: LOCALE_INFO[locale].tag,
             articleSection: t.reports,
@@ -143,7 +147,7 @@ export default async function ReportPage({ params }: PageProps<"/[lang]/raporty/
           titleId="raport"
           title={<span className="block max-w-5xl text-[clamp(2.4rem,5.6vw,4.75rem)]">{report.title}</span>}
           lead={typo(report.lede)}
-          meta={t.meta(report, formatReportDate(report.date, locale))}
+          meta={t.meta(report, <time dateTime={report.date}>{formatReportDate(report.date, locale)}</time>)}
         />
 
         <div className="wrap">
