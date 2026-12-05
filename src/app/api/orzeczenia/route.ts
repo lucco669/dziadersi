@@ -1,4 +1,5 @@
 import { caseBySlug, caseKey, VERDICTS, type Verdict } from "@/content/cases";
+import { CONTRIBUTIONS_RESTRICTED } from "@/lib/admin/operations-errors";
 import { caseTally } from "@/lib/community";
 import { createAdminClient, hasAdmin } from "@/lib/supabase/admin";
 import { hasAuth } from "@/lib/supabase/config";
@@ -27,6 +28,9 @@ export async function POST(request: Request) {
   const { error } = await createAdminClient()
     .from("verdicts")
     .insert({ case_slug: slug, verdict, user_id: user?.id ?? null });
+  if (error?.code === CONTRIBUTIONS_RESTRICTED) {
+    return new Response(null, { status: 403, headers: { "X-Write-Status": CONTRIBUTIONS_RESTRICTED } });
+  }
   // 23505: this judge has already voted on the case. Not an error worth showing.
   if (error && error.code !== "23505") {
     console.error("Komisja:", error.message);

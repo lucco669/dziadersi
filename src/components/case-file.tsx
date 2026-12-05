@@ -6,6 +6,7 @@ import { useLocale } from "@/i18n/client";
 import { defineCopy } from "@/i18n/copy";
 import { localizePath } from "@/i18n/routes";
 import type { VerdictCounts } from "@/lib/community";
+import { CONTRIBUTIONS_RESTRICTED } from "@/lib/admin/operations-errors";
 import { site } from "@/lib/site";
 import { cx, plural, pluralSl, quote, typo } from "@/lib/typo";
 import { patchAccount, SignInLink, useAccount } from "./account";
@@ -33,6 +34,7 @@ const COPY = defineCopy({
     question: "Czy to już dziaderstwo?",
     juror: "Orzekasz jako ławnik. Jeden głos w sprawie.",
     received: "Głos przyjęty. Sekretariat liczy pozostałe, wyniki pojawią się przy następnej wizycie.",
+    restricted: "Z tego konta nie można obecnie oddawać nowych głosów w Komisji.",
     opinion: "Uzasadnienie Komisji",
     ruling: "Orzeczenie Komisji",
     agreed: "Twój głos jest zgodny z orzeczeniem Komisji.",
@@ -56,6 +58,7 @@ const COPY = defineCopy({
     question: "Je to že dziaderstvo?",
     juror: "Razsojaš kot porotnik. En glas na primer.",
     received: "Glas sprejet. Tajništvo šteje preostale, rezultati bodo vidni ob naslednjem obisku.",
+    restricted: "S tega računa trenutno ni mogoče oddati novih glasov pri Komisiji.",
     opinion: "Obrazložitev Komisije",
     ruling: "Razsodba Komisije",
     agreed: "Tvoj glas se ujema z razsodbo Komisije.",
@@ -186,6 +189,7 @@ export function CaseFile({
   const verdicts = useVerdicts();
   const [counts, setCounts] = useState<VerdictCounts | null>(null);
   const [sending, setSending] = useState(false);
+  const [restricted, setRestricted] = useState(false);
   const [copied, setCopied] = useState(false);
   const key = meta.key;
   const mine = verdicts[key];
@@ -196,20 +200,25 @@ export function CaseFile({
   async function vote(verdict: Verdict) {
     if (sending || mine) return;
     setSending(true);
-    remember(key, verdict);
-    patchAccount((account) => ({ ...account, verdicts: { ...account.verdicts, [key]: verdict } }));
+    setRestricted(false);
     try {
       const response = await fetch("/api/orzeczenia", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ slug: key, verdict }),
       });
+      if (response.status === 403 && response.headers.get("X-Write-Status") === CONTRIBUTIONS_RESTRICTED) {
+        setRestricted(true);
+        return;
+      }
       if (response.ok) setCounts(((await response.json()) as { counts: VerdictCounts }).counts);
     } catch {
       // The opinion is shown anyway; the counts wait for the next visit.
     } finally {
       setSending(false);
     }
+    remember(key, verdict);
+    patchAccount((account) => ({ ...account, verdicts: { ...account.verdicts, [key]: verdict } }));
   }
 
   async function share() {
@@ -255,6 +264,7 @@ export function CaseFile({
           <div className="border-t border-ink pt-5">
             <p className="text-[1.75rem] font-bold leading-tight">{t.question}</p>
             <p className="label mt-1 text-ink-soft">{t.juror}</p>
+            {restricted && <p className="mt-3 font-sans text-sm text-red" role="alert">{t.restricted}</p>}
             <div className="mt-6 grid gap-3">
               {options.map((option) => (
                 <button

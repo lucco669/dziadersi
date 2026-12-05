@@ -29,7 +29,7 @@ const COPY = defineCopy({
     lead: "Kartoteka badań, kolekcja gatunków, dziennik obserwacji terenowych, zakładki i odznaki Instytutu.",
     loading: "Instytut wyszukuje kartotekę…",
     closed: "Profile są chwilowo nieczynne.",
-    status: { nowe: "W rozpatrzeniu", przyjete: "Wpisana na wokandę", odrzucone: "Umorzona" } as Record<string, string>,
+    status: { nowe: "W rozpatrzeniu", przyjete: "Przyjęta do opracowania", odrzucone: "Umorzona" } as Record<string, string>,
     savedNotice: {
       rozmowki: "Wypowiedź dopisana do zakładek.",
       bingo: "Karta bingo dopisana do zakładek.",
@@ -155,7 +155,7 @@ const COPY = defineCopy({
     lead: "Kartoteka pregledov, zbirka vrst, dnevnik terenskih opazovanj, zaznamki in značke Inštituta.",
     loading: "Inštitut išče kartoteko …",
     closed: "Profili so začasno zaprti.",
-    status: { nowe: "V obravnavi", przyjete: "Uvrščen na razpored", odrzucone: "Postopek ustavljen" },
+    status: { nowe: "V obravnavi", przyjete: "Sprejet v uredniško obravnavo", odrzucone: "Postopek ustavljen" },
     savedNotice: {
       rozmowki: "Izjava dodana med zaznamke.",
       bingo: "Bingo listek dodan med zaznamke.",

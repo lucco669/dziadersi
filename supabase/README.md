@@ -32,6 +32,10 @@ Write budgets use a daily HMAC of Cloudflare's `cf-connecting-ip` header (the si
 
 8. `20261122100000_team_checkup.sql`: Badanie okresowe zespołu. `family_groups` gets `kind` (`family` or `team`), a team `name` and `departments` (up to 8); `family_members` gets `nickname` (unique in a team, regardless of case) and `department`. New `join_group()` (a team allows 50 members, a family still 12) and `create_team_group()` (a team, optionally with its first member, in one transaction); `join_family_group()` now calls `join_group()`. Run it before deploying the team pages; until then `/zespol` answers that the order failed and families keep working. Teams expire after 90 days and `/api/cron/porzadki` removes them with the families.
 
+9. `20261205100000_admin_statistics.sql` adds the service-role RPC for the private statistics dashboard and CSV export.
+
+10. `20261205110000_admin_operations.sql` adds moderation, contribution controls, job status and audit history. Apply it before deploying the updated cleanup and bulletin jobs. See the [admin setup and rollout guide](../docs/ADMIN.md).
+
 Never edit a migration that has already run. Changes go into a new file with a later timestamp.
 
 ## 2. Environment variables
@@ -41,6 +45,7 @@ Never edit a migration that has already run. Changes go into a new file with a l
 | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API Keys | Config |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys (`sb_publishable_…`) | Config |
 | `SUPABASE_SECRET_KEY` | Project Settings → API Keys (`sb_secret_…`) | Sensitive |
+| `ADMIN_USER_ID` | UUID of the confirmed `admin@dziader.si` user in Authentication → Users | Server only |
 | `SEND_EMAIL_HOOK_SECRET` | Authentication → Hooks → Send Email (`v1,whsec_…`) | Sensitive |
 | `BREVO_API_KEY` | Brevo → SMTP & API → API Keys (`xkeysib-…`) | Sensitive |
 | `EMAIL_FROM` | optional, default `Instytut Badań nad Dziaderstwem <instytut@dziader.si>`; must be a verified Brevo sender | Config |
@@ -120,7 +125,7 @@ Use a test address you control. Both `/konto` and `/sl/racun` offer password log
 - `public.sightings`: field observations per account: species, optional voivodeship, day. One per species per day. Owner-only through row-level security; published only as totals.
 - `public.saved_items`: bookmarks per account (`rozmowki`, `bingo`, `egzamin`) with the item's code.
 - `public.verdicts`: votes in the Komisja: case, verdict, and the account for signed-in judges (set to null when the account is deleted). Written by the server only.
-- `public.case_submissions`: cases proposed by signed-in judges, with a status (`nowe`, `przyjete`, `odrzucone`). Nothing is published automatically: review them in the Table Editor, and change the status when you accept or reject one. The profile shows the status to the author.
+- `public.case_submissions` stores cases proposed by signed-in judges and their status (`nowe`, `przyjete`, `odrzucone`). Review submissions in the private operations panel. The author's profile shows the decision. Accepted cases go through bilingual editorial review before publication.
 - `public.tallies`: daily counters by kind, no identifiers. Server only.
 - `public.profiles.newsletter` / `honor`: the two opt-ins, off by default; `newsletter_at` records when the bulletin was ordered.
 - `public.calendar_pages`: one row per account per day a calendar page was torn. Owner-only.
@@ -129,6 +134,8 @@ Use a test address you control. Both `/konto` and `/sl/racun` offer password log
 
 ## The weekly bulletin
 
-A scheduled job calls `/api/cron/biuletyn` on Mondays at 06:00 Warsaw time with `Authorization: Bearer $CRON_SECRET` (a Coolify scheduled task, a systemd timer or a Cloudflare Cron Trigger: [deploy/README.md](../deploy/README.md)). The handler claims the week in `bulletin_issues` (a retry finds it taken and stops), reads `newsletter_recipients()`, and sends through Brevo in batches of five, with `List-Unsubscribe` and one-click unsubscribe. To send an issue again, delete that week's row. In development, `http://localhost:3000/api/cron/biuletyn?podglad` shows the letter (`&jezyk=sl` for the Slovenian one). Each subscriber gets the issue in their edition, read from the account's `jezyk` user metadata through the Auth admin API (one call per letter; nothing stored means Polish). `GET /api/biuletyn/wypisz` only redirects to the confirmation page, so mail clients that open the unsubscribe link instead of posting to it land on the button.
+A scheduled job calls `/api/cron/biuletyn` on Mondays at 06:00 Warsaw time with `Authorization: Bearer $CRON_SECRET`. The handler claims the week in `bulletin_issues`, reads `newsletter_recipients()`, and sends through Brevo in batches of five, with `List-Unsubscribe` and one-click unsubscribe. Interrupted and partial sends keep their claim to protect recipients from duplicate messages. The private operations panel shows the issue history and delivery status. [Scheduled jobs](../deploy/README.md) · [Admin operations](../docs/ADMIN-OPERATIONS.md)
+
+In development, `http://localhost:3000/api/cron/biuletyn?podglad` shows the letter (`&jezyk=sl` for the Slovenian one). Each subscriber gets the issue in their edition, read from the account's `jezyk` user metadata through the Auth admin API (one call per letter; nothing stored means Polish). `GET /api/biuletyn/wypisz` only redirects to the confirmation page, so mail clients that open the unsubscribe link instead of posting to it land on the button.
 
 Deleting an account (button in the profile) removes the auth user, which cascades to the profile, saved results, sightings, bookmarks and case submissions. Anonymous census rows and tallies stay, and verdicts stay without their owner.

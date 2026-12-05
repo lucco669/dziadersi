@@ -5,6 +5,7 @@ import { canSendEmail, sendLetter } from "@/emails/send";
 import { DEFAULT_LOCALE, hasLocale, LOCALES, type Locale } from "@/i18n/config";
 import { localizePath } from "@/i18n/routes";
 import { accountEdition } from "@/lib/account";
+import { recordOperationJob, runWeeklyBulletin } from "@/lib/admin/operations-jobs";
 import { getBulletin } from "@/lib/bulletin";
 import { warsawTime } from "@/lib/calendar";
 import { getWeekly } from "@/lib/community";
@@ -44,34 +45,42 @@ async function editionOf(admin: Admin, id: string): Promise<Locale> {
  * In development, ?podglad shows the letter in the browser; &jezyk=sl in Slovenian.
  */
 export async function GET(request: NextRequest) {
-  const now = warsawTime(new Date());
-  const [weekly, bulletins] = await Promise.all([getWeekly(), Promise.all(LOCALES.map((locale) => getBulletin(locale)))]);
-  const issues = Object.fromEntries(LOCALES.map((locale, i) => [locale, composeIssue(weekly, bulletins[i], now, locale)])) as Record<Locale, Issue>;
+  const started = new Date();
+  const now = warsawTime(started);
 
   if (process.env.NODE_ENV === "development" && request.nextUrl.searchParams.has("podglad")) {
     const origin = request.nextUrl.origin;
     const lang = request.nextUrl.searchParams.get("jezyk");
     const locale = hasLocale(lang) ? lang : DEFAULT_LOCALE;
     const sample = locale === "sl" ? { ...SAMPLE, nickname: "Jože" } : SAMPLE;
-    const letter = bulletinLetter(issues[locale], sample, origin, `${origin}${localizePath("/biuletyn/wypisz", locale)}?u=podglad&t=podglad`, locale);
+    const [weekly, bulletin] = await Promise.all([getWeekly(), getBulletin(locale)]);
+    const issue = composeIssue(weekly, bulletin, now, locale);
+    const letter = bulletinLetter(issue, sample, origin, `${origin}${localizePath("/biuletyn/wypisz", locale)}?u=podglad&t=podglad`, locale);
     return new Response(renderHtml(letter, locale, origin), { headers: { "content-type": "text/html; charset=utf-8" } });
   }
 
   if (!canMail || !isCron(request)) {
     return new Response(null, { status: 401 });
   }
-  if (!hasAdmin || !canSendEmail) return Response.json({ sent: 0, reason: "Brak konfiguracji Supabase albo Brevo." });
+  if (!hasAdmin) return Response.json({ sent: 0, status: "unconfigured" }, { status: 503 });
 
   const admin = createAdminClient();
+  const startedAt = started.toISOString();
   const week = issueKey(now.year, now.month, now.day);
-  const { error: taken } = await admin.from("bulletin_issues").insert({ week });
-  if (taken) return Response.json({ sent: 0, reason: `Numer z tygodnia ${week} już wysłano albo wysyłka trwa.` });
-
-  const { data, error } = await admin.rpc("newsletter_recipients");
-  if (error) {
-    console.error("Biuletyn:", error.message);
-    return new Response(null, { status: 500 });
+  if (!canSendEmail) {
+    await recordOperationJob(admin, "bulletin", startedAt, "unconfigured");
+    return Response.json({ week, sent: 0, status: "unconfigured" }, { status: 503 });
   }
+  return runWeeklyBulletin(admin, week, startedAt, async () => {
+    const [weekly, bulletins] = await Promise.all([getWeekly(), Promise.all(LOCALES.map((locale) => getBulletin(locale)))]);
+    const issues = Object.fromEntries(LOCALES.map((locale, i) => [locale, composeIssue(weekly, bulletins[i], now, locale)])) as Record<Locale, Issue>;
+    return deliverIssue(admin, issues);
+  });
+}
+
+async function deliverIssue(admin: Admin, issues: Record<Locale, Issue>) {
+  const { data, error } = await admin.rpc("newsletter_recipients");
+  if (error) throw new Error("newsletter_recipients failed");
   const recipients = ((data ?? []) as (Recipient & { id: string; email: string; edition?: string | null })[]).map((row) => ({
     ...row,
     results: Number(row.results),
@@ -100,10 +109,9 @@ export async function GET(request: NextRequest) {
       if (result.status === "fulfilled") {
         sent++;
         editions[result.value]++;
-      } else console.error("Biuletyn:", String(result.reason).slice(0, 200));
+      } else console.error("Brevo did not accept a bulletin message.");
     }
   }
 
-  await admin.from("bulletin_issues").update({ recipients: recipients.length, sent }).eq("week", week);
-  return Response.json({ week, recipients: recipients.length, sent, editions });
+  return { recipients: recipients.length, sent, editions };
 }

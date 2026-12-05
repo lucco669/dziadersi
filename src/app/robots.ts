@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { LOCALES } from "@/i18n/config";
 import { localizePath } from "@/i18n/routes";
+import { ADMIN_PATH } from "@/lib/admin/paths";
 import { site } from "@/lib/site";
 
 /**
@@ -34,7 +35,7 @@ const PRIVATE_STEPS = LOCALES.flatMap((locale) => [
   ...["/konto", "/rejestracja"].map((path) => `${localizePath(path, locale)}?`),
   `${localizePath("/profil/zapisz", locale)}/`,
   localizePath("/profil/zachowaj", locale),
-]).concat("/auth/");
+]).concat("/auth/", ADMIN_PATH, `/pl${ADMIN_PATH}`, `/sl${ADMIN_PATH}`, `/si${ADMIN_PATH}`);
 
 export default function robots(): MetadataRoute.Robots {
   return {

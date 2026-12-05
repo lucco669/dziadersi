@@ -35,6 +35,7 @@ const COPY = defineCopy({
     report: "Zgłoś obserwację",
     pitch: "Obserwacje zapisuje Profil Dziaderski, razem z kolekcją gatunków i odznakami. Logowanie przez e-mail, bez hasła.",
     error: "Rejestr obserwacji jest chwilowo nieczynny. Spróbuj za chwilę.",
+    restricted: "Z tego konta nie można obecnie zgłaszać nowych obserwacji.",
     expired: "Sesja wygasła.",
     signInAgain: "Zaloguj się ponownie",
     collected: "W kolekcji.",
@@ -62,6 +63,7 @@ const COPY = defineCopy({
     report: "Prijavi opazovanje",
     pitch: "Opazovanja beleži Dziaderski profil, skupaj z zbirko vrst in značkami. Prijava brez gesla, z napotnico po e-pošti.",
     error: "Register opazovanj trenutno ne deluje. Poskusi čez trenutek.",
+    restricted: "S tega računa trenutno ni mogoče prijaviti novih opazovanj.",
     expired: "Seja je potekla.",
     signInAgain: "Prijavi se znova",
     collected: "V zbirki.",
@@ -107,7 +109,7 @@ export function SightingPanel({
   const account = useAccount();
   const remembered = useSyncExternalStore(noSubscription, storedRegion, () => "");
   const [region, setRegion] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "expired">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "expired" | "restricted">("idle");
   const [mine, setMine] = useState(0);
   const chosen = region ?? remembered;
 
@@ -130,6 +132,7 @@ export function SightingPanel({
         body: JSON.stringify({ species, region: chosen || null }),
       });
       if (response.status === 401) return setState("expired");
+      if (response.status === 403) return setState("restricted");
       if (!response.ok) return setState("error");
       const data = (await response.json()) as { count: number };
       setMine(data.count);
@@ -197,9 +200,9 @@ export function SightingPanel({
         </div>
       )}
 
-      {state === "error" && (
+      {(state === "error" || state === "restricted") && (
         <p className="mt-3 font-sans text-sm text-red" role="alert">
-          {t.error}
+          {t[state]}
         </p>
       )}
       {state === "expired" && (

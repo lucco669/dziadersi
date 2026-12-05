@@ -2,6 +2,7 @@
 
 import { DEFAULT_LOCALE, hasLocale } from "@/i18n/config";
 import { defineCopy } from "@/i18n/copy";
+import { CONTRIBUTIONS_RESTRICTED, COURT_INTAKE_PAUSED } from "@/lib/admin/operations-errors";
 import { hasAuth } from "@/lib/supabase/config";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -12,6 +13,8 @@ const DAILY_LIMIT = 3;
 const COPY = defineCopy({
   pl: {
     closed: "Sekretariat Komisji jest chwilowo nieczynny.",
+    paused: "Komisja tymczasowo wstrzymała przyjmowanie nowych spraw.",
+    restricted: "Z tego konta nie można obecnie składać nowych spraw.",
     short: "Komisja prosi o co najmniej dwa zdania stanu faktycznego.",
     long: "Najwyżej 600 znaków. Komisja czyta, ale nie wszystko.",
     limit: "Trzy sprawy na dobę to limit ławnika. Komisja też musi spać.",
@@ -19,6 +22,8 @@ const COPY = defineCopy({
   },
   sl: {
     closed: "Tajništvo Komisije je začasno zaprto.",
+    paused: "Komisija je začasno ustavila sprejemanje novih primerov.",
+    restricted: "S tega računa trenutno ni mogoče predlagati novih primerov.",
     short: "Komisija prosi za vsaj dva stavka dejanskega stanja.",
     long: "Največ 600 znakov. Komisija bere, a ne vsega.",
     limit: "Trije primeri na dan so porotnikova omejitev. Tudi Komisija mora spati.",
@@ -54,6 +59,8 @@ export async function submitCase(_: SubmissionState, formData: FormData): Promis
 
   const { error } = await supabase.from("case_submissions").insert({ user_id: user.id, body });
   if (error) {
+    if (error.code === COURT_INTAKE_PAUSED) return { status: "error", message: t.paused, body };
+    if (error.code === CONTRIBUTIONS_RESTRICTED) return { status: "error", message: t.restricted, body };
     console.error("Komisja:", error.message);
     return { status: "error", message: t.failed, body };
   }

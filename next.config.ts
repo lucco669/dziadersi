@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { legacyContentRedirects } from "./src/i18n/legacy-redirects";
 import { rscRewrites, SEGMENTS, slovenianRedirects, slovenianRewrites } from "./src/i18n/segments";
+import { ADMIN_PATH, ADMIN_PRIVATE_HEADERS } from "./src/lib/admin/paths";
 
 const isDev = process.env.NODE_ENV === "development";
 // The Vercel Toolbar on preview deployments loads from vercel.live.
@@ -78,6 +79,14 @@ const PRIVATE = ["grupy", "grupa", "wynik"]
 /** Account and search pages may lead to public content, but never belong in search results. */
 const NOINDEX = ["/konto", "/sl/racun", "/profil/:path*", "/sl/profil/:path*", "/szukaj", "/sl/iskanje", "/api/:path*", "/manifest.webmanifest"];
 
+const ADMIN_SOURCES = ["", "/pl", "/sl", "/si"].flatMap((prefix) => {
+  const path = prefix + ADMIN_PATH;
+  return [`${path}/:path*`, ...rscRewrites(path, path).map(({ source }) => source)];
+});
+
+// Config redirects run before Proxy. Let the admin gate return 404 for prefixed paths.
+const EDITION_ALIAS_PATH = ":path((?!admin(?:/|\\.(?:rsc|segments)(?:/|$)|$)).+)";
+
 /** Paths the Polish edition must not rewrite: the other edition, the routed form, APIs and Next's own. */
 const NOT_POLISH = ["sl", "pl", "si", "api", "auth", "_next", "_vercel"].map((segment) => `${segment}(?:/|$)`).join("|");
 
@@ -142,11 +151,11 @@ const nextConfig: NextConfig = {
       // The routed form of either edition is never a public address, share images included:
       // pages link the public address of their card (shareImagePath in src/lib/seo.ts).
       { source: "/pl", destination: "/", permanent: true },
-      { source: "/pl/:path+", destination: "/:path+", permanent: true },
+      { source: `/pl/${EDITION_ALIAS_PATH}`, destination: "/:path", permanent: true },
       ...slovenianRedirects(),
       // dziader.si/si reads well, but the language code is sl.
       { source: "/si", destination: "/sl", permanent: true },
-      { source: "/si/:path*", destination: "/sl/:path*", permanent: true },
+      { source: `/si/${EDITION_ALIAS_PATH}`, destination: "/sl/:path", permanent: true },
       // The front door follows a reader's choice of edition, or a browser that asks for Slovenian first.
       // Deeper pages never redirect: shared links and search engines get the page they asked for.
       { source: "/", has: [{ type: "cookie", key: "jezyk", value: "sl" }], destination: "/sl", permanent: false },
@@ -195,6 +204,13 @@ const nextConfig: NextConfig = {
       ...LONG_LIVED.map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      })),
+      ...ADMIN_SOURCES.map((source) => ({
+        source,
+        headers: [
+          ...ADMIN_PRIVATE_HEADERS,
+          { key: "Content-Security-Policy", value: contentSecurityPolicy.replaceAll(" https://stats.szram.uk", "") },
+        ],
       })),
     ];
   },

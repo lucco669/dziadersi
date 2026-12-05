@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { analyticsPayload } from "@/lib/analytics-url";
+import { Suspense } from "react";
+import { analyticsPayload, isAdminAnalyticsLocation } from "@/lib/analytics-url";
 import "@/lib/analytics";
 
 /**
@@ -23,14 +25,19 @@ if (typeof window !== "undefined" && !window.umamiBeforeSend) {
   for (const name of events) addEventListener(name, go, { capture: true, passive: true });
 
   window.umamiBeforeSend = (_type, payload) => {
-    if (navigator.webdriver) return null;
+    const isPrivate = () => isAdminAnalyticsLocation(location.href, location.origin);
+    if (navigator.webdriver || isPrivate()) return null;
     const clean = analyticsPayload(payload, location.origin);
-    return human ? clean : new Promise((resolve) => waiting.push(() => resolve(clean)));
+    if (!clean || human) return clean;
+    return new Promise((resolve) => waiting.push(() => resolve(isPrivate() ? null : clean)));
   };
 }
 
-/** Umami, self-hosted on stats.szram.uk (allowed in the CSP in next.config.ts). */
-export function Analytics() {
+function AnalyticsScript() {
+  const path = usePathname();
+  const search = useSearchParams();
+  if (isAdminAnalyticsLocation(`${path}?${search}`)) return null;
+
   return (
     <Script
       src="https://stats.szram.uk/script.js"
@@ -39,4 +46,9 @@ export function Analytics() {
       strategy="afterInteractive"
     />
   );
+}
+
+/** Umami, self-hosted on stats.szram.uk (allowed in the CSP in next.config.ts). */
+export function Analytics() {
+  return <Suspense fallback={null}><AnalyticsScript /></Suspense>;
 }

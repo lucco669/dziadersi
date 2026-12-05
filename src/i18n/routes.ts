@@ -6,6 +6,7 @@ import { SLANG_SLUGS } from "@/content/sl/slugs/slang";
 import { SPECIES_SLUGS } from "@/content/sl/slugs/species";
 import { DOSSIER_SLUGS } from "@/content/sl/slugs/dossiers";
 import { MUSEUM_SLUGS } from "@/content/sl/slugs/museum";
+import { adminRouteKind } from "@/lib/admin/paths";
 import { DEFAULT_LOCALE, type Locale } from "./config";
 import { SEGMENTS } from "./segments";
 
@@ -95,5 +96,6 @@ export function alternatePath(path: string, from: Locale, to: Locale): string {
 /** The public path of the current page in another edition. */
 export function switchPath(publicPath: string, to: Locale): string {
   const { locale, path } = parsePath(publicPath);
+  if (to === "sl" && adminRouteKind(split(publicPath).pathname)) return "/sl";
   return localizePath(alternatePath(path, locale, to), to);
 }

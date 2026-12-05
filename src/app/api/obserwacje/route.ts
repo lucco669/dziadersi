@@ -1,6 +1,7 @@
 import { REGIONS } from "@/content/regions";
 import { SPECIES } from "@/content/species";
 import { warsawToday } from "@/lib/profile";
+import { CONTRIBUTIONS_RESTRICTED } from "@/lib/admin/operations-errors";
 import { hasAuth } from "@/lib/supabase/config";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
       { onConflict: "user_id,species,observed_on", ignoreDuplicates: true },
     );
   if (error) {
+    if (error.code === CONTRIBUTIONS_RESTRICTED) return new Response(null, { status: 403 });
     console.error("Obserwacje:", error.message);
     return new Response(null, { status: 500 });
   }
